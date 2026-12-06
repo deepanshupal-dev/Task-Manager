@@ -7,23 +7,48 @@ function Register() {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
     try {
-      await api.post("register/", { username, email, password });
-      navigate("/login");
-    } catch (err) {
-      setError("Registration failed. Username already exists ho sakta hai.");
+      await api.post("register/", {
+        username,
+        email,
+        password,
+      });
+
+      try {
+        const res = await api.post("login/", {
+          username,
+          password,
+        });
+
+        localStorage.setItem("access", res.data.access);
+        localStorage.setItem("refresh", res.data.refresh);
+
+        navigate("/tasks");
+      } catch (loginError) {
+        setError(
+          "Registration successful, but automatic login failed. Please login manually."
+        );
+      }
+    } catch (registerError) {
+      setError(
+        "Registration failed. Username already exists ho sakta hai."
+      );
     }
   };
+
   return (
     <div className="auth-page">
       <div className="auth-card">
         <h2>Create Account</h2>
+
         <form onSubmit={handleSubmit}>
           <input
             type="text"
@@ -32,24 +57,40 @@ function Register() {
             onChange={(e) => setUsername(e.target.value)}
             required
           />
+
           <input
             type="email"
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <input
-            type="password"
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+
+          <div className="password-field">
+            <input
+              type={showPassword ? "text" : "password"}
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? "Hide" : "Show"}
+            </button>
+          </div>
+
           <button type="submit" className="btn-primary">
             Register
           </button>
         </form>
+
         {error && <p className="error">{error}</p>}
+
         <p className="auth-footer">
           Pehle se account hai? <Link to="/login">Login karo</Link>
         </p>
